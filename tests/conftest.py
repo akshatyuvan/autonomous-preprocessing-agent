@@ -61,6 +61,23 @@ def _no_retrieval_in_critic(monkeypatch):
     # Even if .env sets CRITIC_RETRIEVAL=true, tests never build the real store
     # (which would download an embedding model).
     monkeypatch.setattr("agents.critic._get_retriever", lambda: None)
+    # Start every test from today's defaults, whatever .env says; tests opt in explicitly.
+    monkeypatch.setattr("config.CRITIC_RETRIEVAL", False)
+    monkeypatch.setattr("config.CRITIC_RETRIEVAL_MODE", "")
+    monkeypatch.setattr("config.CRITIC_ROUTER", "always")
+
+
+class _FakeRouterLLM:
+    """Router LLM that never searches. Tests needing other routes patch it again."""
+
+    def invoke(self, messages):
+        from types import SimpleNamespace
+        return SimpleNamespace(content='{"action": "DECIDE", "query": ""}')
+
+
+@pytest.fixture(autouse=True)
+def _no_real_router_llm(monkeypatch):
+    monkeypatch.setattr("agents.critic._get_router_llm", lambda *args, **kwargs: _FakeRouterLLM())
 
 
 class _FakeStageLLM:
