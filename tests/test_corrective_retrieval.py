@@ -117,3 +117,21 @@ def test_pool_limits_the_candidates_that_are_graded():
     tiny = CorrectiveRetriever(cases, fake_embedder, **TOLS, pool=1)
     assert len(full.search(cases[0]["evidence"])) == 3
     assert len(tiny.search(cases[0]["evidence"])) == 1
+
+
+def test_tolerance_search_reports_every_grid_point_and_a_choice(dataset):
+    from vector_store import tune_tolerance
+    result = tune_tolerance.evaluate_grid(dataset, fake_embedder)
+    assert len(result["grid"]) == len(tune_tolerance.SHARE_GRID) * len(tune_tolerance.SKEW_GRID)
+    for g in result["grid"]:
+        assert g["score"] == g["agree"] - g["disagree"]
+        assert 0 <= g["coverage"] <= 1 and 0 <= g["fewer_than_max_share"] <= 1
+    best = result["raw_argmax"]["score"]
+    assert result["chosen"]["score"] >= (1 - tune_tolerance.PLATEAU) * best
+
+
+def test_tolerance_search_never_reads_the_test_split():
+    import inspect
+    from vector_store import tune_tolerance
+    source = inspect.getsource(tune_tolerance)
+    assert "critic_test" not in source and "TRAIN_PATH" in source

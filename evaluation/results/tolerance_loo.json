@@ -1,0 +1,942 @@
+{
+  "method": "leave-one-out on train; score = agree - disagree over shown cases; among grid points with score >= 0.99 * best: higher coverage, then smaller share_tol, then smaller skew_tol",
+  "n_queries": 300,
+  "max_cases": 3,
+  "pool": "full fused ranking",
+  "share_grid": [
+    0.005,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.075,
+    0.1,
+    0.15,
+    0.2,
+    0.3,
+    0.5
+  ],
+  "skew_grid": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+  ],
+  "chosen": {
+    "share_tol": 0.15,
+    "skew_tol": 0.5,
+    "score": 851,
+    "agree": 873,
+    "disagree": 22,
+    "coverage": 1.0,
+    "fewer_than_max_share": 0.0167
+  },
+  "raw_argmax": {
+    "share_tol": 0.5,
+    "skew_tol": 2.0,
+    "score": 855,
+    "agree": 876,
+    "disagree": 21,
+    "coverage": 1.0,
+    "fewer_than_max_share": 0.01
+  },
+  "grid": [
+    {
+      "share_tol": 0.005,
+      "skew_tol": 0.05,
+      "score": 436,
+      "agree": 438,
+      "disagree": 2,
+      "coverage": 0.6667,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 0.1,
+      "score": 436,
+      "agree": 438,
+      "disagree": 2,
+      "coverage": 0.6667,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 0.2,
+      "score": 440,
+      "agree": 442,
+      "disagree": 2,
+      "coverage": 0.67,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 0.3,
+      "score": 440,
+      "agree": 442,
+      "disagree": 2,
+      "coverage": 0.67,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 0.5,
+      "score": 440,
+      "agree": 442,
+      "disagree": 2,
+      "coverage": 0.67,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 0.75,
+      "score": 436,
+      "agree": 442,
+      "disagree": 6,
+      "coverage": 0.6833,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 1.0,
+      "score": 434,
+      "agree": 442,
+      "disagree": 8,
+      "coverage": 0.69,
+      "fewer_than_max_share": 0.65
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 1.5,
+      "score": 428,
+      "agree": 442,
+      "disagree": 14,
+      "coverage": 0.6933,
+      "fewer_than_max_share": 0.6367
+    },
+    {
+      "share_tol": 0.005,
+      "skew_tol": 2.0,
+      "score": 428,
+      "agree": 442,
+      "disagree": 14,
+      "coverage": 0.6933,
+      "fewer_than_max_share": 0.6367
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 0.05,
+      "score": 537,
+      "agree": 548,
+      "disagree": 11,
+      "coverage": 0.7633,
+      "fewer_than_max_share": 0.53
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 0.1,
+      "score": 537,
+      "agree": 548,
+      "disagree": 11,
+      "coverage": 0.7633,
+      "fewer_than_max_share": 0.53
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 0.2,
+      "score": 543,
+      "agree": 554,
+      "disagree": 11,
+      "coverage": 0.7733,
+      "fewer_than_max_share": 0.53
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 0.3,
+      "score": 543,
+      "agree": 554,
+      "disagree": 11,
+      "coverage": 0.7733,
+      "fewer_than_max_share": 0.53
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 0.5,
+      "score": 545,
+      "agree": 556,
+      "disagree": 11,
+      "coverage": 0.78,
+      "fewer_than_max_share": 0.53
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 0.75,
+      "score": 541,
+      "agree": 558,
+      "disagree": 17,
+      "coverage": 0.79,
+      "fewer_than_max_share": 0.5233
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 1.0,
+      "score": 537,
+      "agree": 558,
+      "disagree": 21,
+      "coverage": 0.8033,
+      "fewer_than_max_share": 0.5233
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 1.5,
+      "score": 528,
+      "agree": 558,
+      "disagree": 30,
+      "coverage": 0.8067,
+      "fewer_than_max_share": 0.5067
+    },
+    {
+      "share_tol": 0.01,
+      "skew_tol": 2.0,
+      "score": 528,
+      "agree": 558,
+      "disagree": 30,
+      "coverage": 0.8067,
+      "fewer_than_max_share": 0.5067
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 0.05,
+      "score": 636,
+      "agree": 651,
+      "disagree": 15,
+      "coverage": 0.8333,
+      "fewer_than_max_share": 0.3733
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 0.1,
+      "score": 636,
+      "agree": 651,
+      "disagree": 15,
+      "coverage": 0.8333,
+      "fewer_than_max_share": 0.3733
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 0.2,
+      "score": 648,
+      "agree": 663,
+      "disagree": 15,
+      "coverage": 0.8467,
+      "fewer_than_max_share": 0.36
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 0.3,
+      "score": 649,
+      "agree": 664,
+      "disagree": 15,
+      "coverage": 0.85,
+      "fewer_than_max_share": 0.36
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 0.5,
+      "score": 653,
+      "agree": 668,
+      "disagree": 15,
+      "coverage": 0.8533,
+      "fewer_than_max_share": 0.3533
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 0.75,
+      "score": 654,
+      "agree": 672,
+      "disagree": 18,
+      "coverage": 0.8633,
+      "fewer_than_max_share": 0.3433
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 1.0,
+      "score": 643,
+      "agree": 669,
+      "disagree": 26,
+      "coverage": 0.8767,
+      "fewer_than_max_share": 0.3433
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 1.5,
+      "score": 626,
+      "agree": 664,
+      "disagree": 38,
+      "coverage": 0.88,
+      "fewer_than_max_share": 0.3333
+    },
+    {
+      "share_tol": 0.02,
+      "skew_tol": 2.0,
+      "score": 622,
+      "agree": 662,
+      "disagree": 40,
+      "coverage": 0.88,
+      "fewer_than_max_share": 0.3333
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 0.05,
+      "score": 694,
+      "agree": 712,
+      "disagree": 18,
+      "coverage": 0.89,
+      "fewer_than_max_share": 0.2767
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 0.1,
+      "score": 694,
+      "agree": 712,
+      "disagree": 18,
+      "coverage": 0.89,
+      "fewer_than_max_share": 0.2767
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 0.2,
+      "score": 713,
+      "agree": 731,
+      "disagree": 18,
+      "coverage": 0.92,
+      "fewer_than_max_share": 0.26
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 0.3,
+      "score": 714,
+      "agree": 732,
+      "disagree": 18,
+      "coverage": 0.92,
+      "fewer_than_max_share": 0.2567
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 0.5,
+      "score": 717,
+      "agree": 735,
+      "disagree": 18,
+      "coverage": 0.9233,
+      "fewer_than_max_share": 0.2533
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 0.75,
+      "score": 717,
+      "agree": 739,
+      "disagree": 22,
+      "coverage": 0.93,
+      "fewer_than_max_share": 0.2433
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 1.0,
+      "score": 711,
+      "agree": 738,
+      "disagree": 27,
+      "coverage": 0.9367,
+      "fewer_than_max_share": 0.2433
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 1.5,
+      "score": 697,
+      "agree": 734,
+      "disagree": 37,
+      "coverage": 0.9367,
+      "fewer_than_max_share": 0.2267
+    },
+    {
+      "share_tol": 0.03,
+      "skew_tol": 2.0,
+      "score": 685,
+      "agree": 728,
+      "disagree": 43,
+      "coverage": 0.9367,
+      "fewer_than_max_share": 0.2267
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 0.05,
+      "score": 742,
+      "agree": 762,
+      "disagree": 20,
+      "coverage": 0.9267,
+      "fewer_than_max_share": 0.2
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 0.1,
+      "score": 742,
+      "agree": 762,
+      "disagree": 20,
+      "coverage": 0.9267,
+      "fewer_than_max_share": 0.2
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 0.2,
+      "score": 765,
+      "agree": 785,
+      "disagree": 20,
+      "coverage": 0.96,
+      "fewer_than_max_share": 0.1833
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 0.3,
+      "score": 775,
+      "agree": 795,
+      "disagree": 20,
+      "coverage": 0.97,
+      "fewer_than_max_share": 0.1667
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 0.5,
+      "score": 778,
+      "agree": 798,
+      "disagree": 20,
+      "coverage": 0.9733,
+      "fewer_than_max_share": 0.1633
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 0.75,
+      "score": 777,
+      "agree": 802,
+      "disagree": 25,
+      "coverage": 0.98,
+      "fewer_than_max_share": 0.15
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 1.0,
+      "score": 769,
+      "agree": 799,
+      "disagree": 30,
+      "coverage": 0.98,
+      "fewer_than_max_share": 0.1467
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 1.5,
+      "score": 761,
+      "agree": 796,
+      "disagree": 35,
+      "coverage": 0.98,
+      "fewer_than_max_share": 0.14
+    },
+    {
+      "share_tol": 0.05,
+      "skew_tol": 2.0,
+      "score": 755,
+      "agree": 793,
+      "disagree": 38,
+      "coverage": 0.98,
+      "fewer_than_max_share": 0.14
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 0.05,
+      "score": 770,
+      "agree": 791,
+      "disagree": 21,
+      "coverage": 0.9367,
+      "fewer_than_max_share": 0.14
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 0.1,
+      "score": 774,
+      "agree": 795,
+      "disagree": 21,
+      "coverage": 0.9433,
+      "fewer_than_max_share": 0.1367
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 0.2,
+      "score": 799,
+      "agree": 820,
+      "disagree": 21,
+      "coverage": 0.9733,
+      "fewer_than_max_share": 0.1033
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 0.3,
+      "score": 806,
+      "agree": 827,
+      "disagree": 21,
+      "coverage": 0.9833,
+      "fewer_than_max_share": 0.0967
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 0.5,
+      "score": 810,
+      "agree": 833,
+      "disagree": 23,
+      "coverage": 0.99,
+      "fewer_than_max_share": 0.0867
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 0.75,
+      "score": 810,
+      "agree": 835,
+      "disagree": 25,
+      "coverage": 0.99,
+      "fewer_than_max_share": 0.0833
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 1.0,
+      "score": 806,
+      "agree": 833,
+      "disagree": 27,
+      "coverage": 0.99,
+      "fewer_than_max_share": 0.0833
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 1.5,
+      "score": 797,
+      "agree": 829,
+      "disagree": 32,
+      "coverage": 0.99,
+      "fewer_than_max_share": 0.08
+    },
+    {
+      "share_tol": 0.075,
+      "skew_tol": 2.0,
+      "score": 791,
+      "agree": 826,
+      "disagree": 35,
+      "coverage": 0.99,
+      "fewer_than_max_share": 0.08
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 0.05,
+      "score": 790,
+      "agree": 811,
+      "disagree": 21,
+      "coverage": 0.9533,
+      "fewer_than_max_share": 0.1067
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 0.1,
+      "score": 800,
+      "agree": 821,
+      "disagree": 21,
+      "coverage": 0.97,
+      "fewer_than_max_share": 0.0967
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 0.2,
+      "score": 823,
+      "agree": 844,
+      "disagree": 21,
+      "coverage": 0.9933,
+      "fewer_than_max_share": 0.0733
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 0.3,
+      "score": 833,
+      "agree": 854,
+      "disagree": 21,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.06
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 0.5,
+      "score": 836,
+      "agree": 858,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0467
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 0.75,
+      "score": 838,
+      "agree": 860,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0433
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 1.0,
+      "score": 832,
+      "agree": 857,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0433
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 1.5,
+      "score": 825,
+      "agree": 854,
+      "disagree": 29,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.04
+    },
+    {
+      "share_tol": 0.1,
+      "skew_tol": 2.0,
+      "score": 817,
+      "agree": 850,
+      "disagree": 33,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.04
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 0.05,
+      "score": 806,
+      "agree": 827,
+      "disagree": 21,
+      "coverage": 0.9667,
+      "fewer_than_max_share": 0.08
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 0.1,
+      "score": 816,
+      "agree": 837,
+      "disagree": 21,
+      "coverage": 0.9833,
+      "fewer_than_max_share": 0.07
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 0.2,
+      "score": 835,
+      "agree": 858,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0533
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 0.3,
+      "score": 846,
+      "agree": 869,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0267
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 0.5,
+      "score": 851,
+      "agree": 873,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0167
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 0.75,
+      "score": 852,
+      "agree": 874,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0133
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 1.0,
+      "score": 850,
+      "agree": 873,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0133
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 1.5,
+      "score": 844,
+      "agree": 870,
+      "disagree": 26,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0133
+    },
+    {
+      "share_tol": 0.15,
+      "skew_tol": 2.0,
+      "score": 840,
+      "agree": 868,
+      "disagree": 28,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0133
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 0.05,
+      "score": 808,
+      "agree": 829,
+      "disagree": 21,
+      "coverage": 0.9733,
+      "fewer_than_max_share": 0.08
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 0.1,
+      "score": 818,
+      "agree": 839,
+      "disagree": 21,
+      "coverage": 0.9833,
+      "fewer_than_max_share": 0.07
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 0.2,
+      "score": 835,
+      "agree": 860,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0433
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 0.3,
+      "score": 843,
+      "agree": 868,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0233
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 0.5,
+      "score": 850,
+      "agree": 873,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0133
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 0.75,
+      "score": 853,
+      "agree": 875,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 1.0,
+      "score": 853,
+      "agree": 875,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 1.5,
+      "score": 853,
+      "agree": 875,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.2,
+      "skew_tol": 2.0,
+      "score": 845,
+      "agree": 871,
+      "disagree": 26,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 0.05,
+      "score": 808,
+      "agree": 829,
+      "disagree": 21,
+      "coverage": 0.9733,
+      "fewer_than_max_share": 0.08
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 0.1,
+      "score": 819,
+      "agree": 840,
+      "disagree": 21,
+      "coverage": 0.9833,
+      "fewer_than_max_share": 0.07
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 0.2,
+      "score": 837,
+      "agree": 862,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0367
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 0.3,
+      "score": 844,
+      "agree": 869,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.02
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 0.5,
+      "score": 851,
+      "agree": 874,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 0.75,
+      "score": 851,
+      "agree": 874,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 1.0,
+      "score": 853,
+      "agree": 875,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 1.5,
+      "score": 853,
+      "agree": 875,
+      "disagree": 22,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.3,
+      "skew_tol": 2.0,
+      "score": 851,
+      "agree": 874,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 0.05,
+      "score": 808,
+      "agree": 831,
+      "disagree": 23,
+      "coverage": 0.98,
+      "fewer_than_max_share": 0.08
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 0.1,
+      "score": 820,
+      "agree": 845,
+      "disagree": 25,
+      "coverage": 0.9933,
+      "fewer_than_max_share": 0.0667
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 0.2,
+      "score": 837,
+      "agree": 866,
+      "disagree": 29,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0167
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 0.3,
+      "score": 840,
+      "agree": 868,
+      "disagree": 28,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.0133
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 0.5,
+      "score": 847,
+      "agree": 872,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 0.75,
+      "score": 847,
+      "agree": 872,
+      "disagree": 25,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 1.0,
+      "score": 851,
+      "agree": 874,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 1.5,
+      "score": 851,
+      "agree": 874,
+      "disagree": 23,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    },
+    {
+      "share_tol": 0.5,
+      "skew_tol": 2.0,
+      "score": 855,
+      "agree": 876,
+      "disagree": 21,
+      "coverage": 1.0,
+      "fewer_than_max_share": 0.01
+    }
+  ],
+  "wall_seconds": 69.4
+}

@@ -152,6 +152,13 @@ SHARE_FEATURES = {"missing_share", "affected_share"}
 SKEW_FEATURES = {"abs_skew"}
 EXACT_FEATURES = {"fill_in_range"}  # a flag, not a distance: must match exactly
 
+# Chosen ONLY by leave-one-out on the 300 train cases (python -m vector_store.tune_tolerance,
+# full grid + method in evaluation/results/tolerance_loo.json): score = agree - disagree
+# over shown cases; smallest tolerance within 1% of the best score. Never tuned on test.
+SHARE_TOL = 0.15
+SKEW_TOL = 0.5
+MAX_CASES = 3
+
 
 def scaled_distance(query: dict, case: dict, share_tol: float, skew_tol: float) -> float:
     """Max over features of |gap| / that feature's tolerance; inf if a flag differs.
@@ -187,8 +194,8 @@ class CorrectiveRetriever(HybridRetriever):
     threshold, which is the failure we measured.
     """
 
-    def __init__(self, cases: list[dict], embedder: Embedder, share_tol: float, skew_tol: float,
-                 max_cases: int = 3, pool: Optional[int] = None):
+    def __init__(self, cases: list[dict], embedder: Embedder, share_tol: float = SHARE_TOL,
+                 skew_tol: float = SKEW_TOL, max_cases: int = MAX_CASES, pool: Optional[int] = None):
         # candidates = whole store: each retriever ranks everything, so the filter
         # can reach a relevant case that text similarity ranked low.
         super().__init__(cases, embedder, candidates=len(cases))
