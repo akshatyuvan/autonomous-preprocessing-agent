@@ -16,3 +16,5 @@ mlflow.db
 mlruns/
 mlartifacts/
 models/
+# Live Critic case store: pending/verified cases + persistent Chroma (local state)
+data/case_store/

@@ -13,7 +13,7 @@ separately ("borderline").
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 SKEW_LIMIT = 1.0             # mean imputation rejected above this |skew|
 MAX_CHANGE_SHARE = 0.10      # removing/losing/capping more than 10% in one step -> reject
@@ -49,6 +49,84 @@ def _in_band(value: float, band: tuple[float, float]) -> bool:
     return band[0] <= value <= band[1]
 
 
+def _missing_share(evidence: dict[str, Any]) -> float:
+    before = evidence.get("before") or {}
+    return _share(before.get("missing") or 0, before.get("rows") or 0)
+
+
+def _abs_skew(evidence: dict[str, Any]) -> float:
+    return abs((evidence.get("before") or {}).get("skew") or 0.0)
+
+
+def _fill_in_range(evidence: dict[str, Any]) -> Optional[bool]:
+    """True/False when rule 6 can be checked (numeric fill, known range); None otherwise."""
+    before, change = evidence.get("before") or {}, evidence.get("change") or {}
+    fill, low, high = change.get("fill_value"), before.get("min"), before.get("max")
+    if isinstance(fill, (int, float)) and low is not None and high is not None:
+        return bool(low <= fill <= high)
+    return None
+
+
+def _affected_share(evidence: dict[str, Any]) -> float:
+    """Rule 7's number: share of rows/values removed, lost or capped in one step."""
+    strategy = evidence["strategy"]
+    before, change = evidence.get("before") or {}, evidence.get("change") or {}
+    rows, missing = before.get("rows") or 0, before.get("missing") or 0
+    if strategy in ROW_REMOVERS:
+        rows_before = change.get("rows_before", 0)
+        return _share(rows_before - change.get("rows_after", 0), rows_before)
+    if strategy in CONVERTERS:
+        attempted = rows - missing - change.get("placeholders_blanked", 0)
+        return _share(change.get("coerced_to_missing", 0), attempted)
+    if strategy == "cap_iqr":
+        return _share(change.get("values_capped", 0), rows - missing)
+    # A new strategy with no policy rule yet: say so rather than guess.
+    raise ValueError(f"critic_policy has no rule for strategy '{strategy}'")
+
+
+def decision_quantity(evidence: dict[str, Any]) -> tuple[Optional[str], Any]:
+    """
+    The ONE number the deciding rule reads: (name, value), or (None, None) for rules
+    decided by the strategy name alone (rules 1, 2).
+    label_from_evidence uses this, so the two can never drift apart. It may compare
+    against thresholds (which rule fires depends on them), so retrieval must NOT use
+    it for relevance -- use relevance_features() instead.
+    """
+    strategy = evidence["strategy"]
+    if strategy == "no_action" or strategy in ALWAYS_ACCEPT:
+        return None, None
+    if strategy == "drop_column":
+        return "missing_share", _missing_share(evidence)
+    if strategy in IMPUTERS:
+        missing_share = _missing_share(evidence)
+        if missing_share > MOSTLY_MISSING_SHARE:   # rule 4 overrides 5, 6 and 8
+            return "missing_share", missing_share
+        if strategy == "impute_mean":
+            return "abs_skew", _abs_skew(evidence)
+        if strategy == "impute_constant":
+            return "fill_in_range", _fill_in_range(evidence)
+        return "missing_share", missing_share       # rule 8: median/mode
+    return "affected_share", _affected_share(evidence)
+
+
+def relevance_features(evidence: dict[str, Any]) -> dict[str, Any]:
+    """
+    Every number ANY rule for this strategy could read, chosen by strategy NAME only.
+    Threshold-free and label-free by construction: it never compares a value against
+    a policy limit, so retrieval built on it cannot peek at the decision boundary.
+    """
+    strategy = evidence["strategy"]
+    if strategy == "no_action" or strategy in ALWAYS_ACCEPT:
+        return {}
+    if strategy in ("drop_column", "impute_median", "impute_mode"):
+        return {"missing_share": _missing_share(evidence)}
+    if strategy == "impute_mean":
+        return {"missing_share": _missing_share(evidence), "abs_skew": _abs_skew(evidence)}
+    if strategy == "impute_constant":
+        return {"missing_share": _missing_share(evidence), "fill_in_range": _fill_in_range(evidence)}
+    return {"affected_share": _affected_share(evidence)}
+
+
 def label_from_evidence(evidence: dict[str, Any]) -> tuple[str, str, bool]:
     """
     Apply POLICY_TEXT to the evidence the Critic sees.
@@ -59,11 +137,7 @@ def label_from_evidence(evidence: dict[str, Any]) -> tuple[str, str, bool]:
     well-posed, and a wrong answer is the model's fault, not missing information.
     """
     strategy = evidence["strategy"]
-    before = evidence.get("before") or {}
-    change = evidence.get("change") or {}
-    rows = before.get("rows") or 0
-    missing = before.get("missing") or 0
-    missing_share = _share(missing, rows)
+    name, value = decision_quantity(evidence)  # raises for strategies with no rule
 
     if strategy == "no_action":
         return "reject", "rule 1: no_action leaves the issue unfixed", False
@@ -71,39 +145,25 @@ def label_from_evidence(evidence: dict[str, Any]) -> tuple[str, str, bool]:
         return "accept", f"rule 2: {strategy} is a lossless fix", False
 
     if strategy == "drop_column":
-        if missing_share > MOSTLY_MISSING_SHARE:
-            return "accept", f"rule 3: {missing_share:.0%} missing, dropping is justified", False
-        return "reject", f"rule 3: only {missing_share:.0%} missing, dropping loses real data", False
+        if value > MOSTLY_MISSING_SHARE:
+            return "accept", f"rule 3: {value:.0%} missing, dropping is justified", False
+        return "reject", f"rule 3: only {value:.0%} missing, dropping loses real data", False
 
     if strategy in IMPUTERS:
-        if missing_share > MOSTLY_MISSING_SHARE:
-            return "reject", f"rule 4: {missing_share:.0%} missing, imputation invents most values", False
-        if strategy == "impute_mean":
-            skew = abs(before.get("skew") or 0.0)
-            borderline = _in_band(skew, SKEW_BAND)
-            if skew > SKEW_LIMIT:
-                return "reject", f"rule 5: |skew| {skew:.2f} > {SKEW_LIMIT}", borderline
-            return "accept", f"rule 5: |skew| {skew:.2f} <= {SKEW_LIMIT}", borderline
-        if strategy == "impute_constant":
-            fill, low, high = change.get("fill_value"), before.get("min"), before.get("max")
-            if isinstance(fill, (int, float)) and low is not None and high is not None \
-                    and not low <= fill <= high:
-                return "reject", f"rule 6: fill {fill} outside [{low}, {high}]", False
-        return "accept", f"rule 8: {strategy} with {missing_share:.0%} missing", False
+        if name == "missing_share" and value > MOSTLY_MISSING_SHARE:
+            return "reject", f"rule 4: {value:.0%} missing, imputation invents most values", False
+        if name == "abs_skew":
+            borderline = _in_band(value, SKEW_BAND)
+            if value > SKEW_LIMIT:
+                return "reject", f"rule 5: |skew| {value:.2f} > {SKEW_LIMIT}", borderline
+            return "accept", f"rule 5: |skew| {value:.2f} <= {SKEW_LIMIT}", borderline
+        if name == "fill_in_range" and value is False:
+            before, change = evidence.get("before") or {}, evidence.get("change") or {}
+            return ("reject", f"rule 6: fill {change.get('fill_value')} outside "
+                    f"[{before.get('min')}, {before.get('max')}]", False)
+        return "accept", f"rule 8: {strategy} with {_missing_share(evidence):.0%} missing", False
 
-    if strategy in ROW_REMOVERS:
-        rows_before = change.get("rows_before", 0)
-        share = _share(rows_before - change.get("rows_after", 0), rows_before)
-    elif strategy in CONVERTERS:
-        attempted = rows - missing - change.get("placeholders_blanked", 0)
-        share = _share(change.get("coerced_to_missing", 0), attempted)
-    elif strategy == "cap_iqr":
-        share = _share(change.get("values_capped", 0), rows - missing)
-    else:
-        # A new strategy with no policy rule yet: say so rather than guess.
-        raise ValueError(f"critic_policy has no rule for strategy '{strategy}'")
-
-    borderline = _in_band(share, SHARE_BAND)
-    if share > MAX_CHANGE_SHARE:
-        return "reject", f"rule 7: {strategy} affected {share:.1%} > {MAX_CHANGE_SHARE:.0%}", borderline
-    return "accept", f"rule 7: {strategy} affected {share:.1%} <= {MAX_CHANGE_SHARE:.0%}", borderline
+    borderline = _in_band(value, SHARE_BAND)
+    if value > MAX_CHANGE_SHARE:
+        return "reject", f"rule 7: {strategy} affected {value:.1%} > {MAX_CHANGE_SHARE:.0%}", borderline
+    return "accept", f"rule 7: {strategy} affected {value:.1%} <= {MAX_CHANGE_SHARE:.0%}", borderline

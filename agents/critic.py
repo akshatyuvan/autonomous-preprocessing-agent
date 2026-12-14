@@ -8,10 +8,11 @@ For each decision the stage made that has not been reviewed yet:
      than MAX_ROW_LOSS of the rows removed in one step -> automatic reject.
   2. Cleaning decisions: LLM judgment on the before/after evidence -> accept or reject.
      - CRITIC_MODEL set (e.g. "critic-ft"): the QLoRA fine-tuned Critic, prompted in
-       the exact plain-JSON format it was trained on. Retrieval stays OFF (measured: it
-       hurt the fine-tuned model).
-     - CRITIC_MODEL empty: the prompted baseline (tool calling), optionally with
-       retrieved labelled cases (CRITIC_RETRIEVAL=true).
+       the exact plain-JSON format it was trained on. Plain hybrid retrieval stays OFF
+       for it (measured: it hurt); corrective retrieval only if explicitly configured.
+     - CRITIC_MODEL empty: the prompted baseline (tool calling).
+     Past cases: CRITIC_RETRIEVAL_MODE = off | hybrid | corrective; WHEN to search:
+     CRITIC_ROUTER = always | rule | llm (agents/critic_router.py).
      Other stages: deterministic invariants only (no measured LLM judgment for them).
   3. If the LLM output is unusable, the decision passes as UNVERIFIED and is counted.
 
@@ -34,6 +35,7 @@ from pydantic import BaseModel, Field, field_validator
 
 import config
 from agents.critic_policy import POLICY_TEXT
+from agents.critic_router import decide
 from agents.evidence import build_evidence
 from agents.llm_factory import make_chat_model
 from agents.registries import (
@@ -122,7 +124,8 @@ JSON_FORMAT_INSTRUCTION = ('\n\nRespond with ONLY a JSON object and nothing else
 _VERDICT = re.compile(r'"verdict"\s*:\s*"([^"]*)"')
 _REASON = re.compile(r'"reason"\s*:\s*"([^"]*)"')
 
-_RETRIEVER = None  # cached: building the store embeds 300 cases, so do it once per process
+RETRIEVAL_MODES = ("off", "hybrid", "corrective")
+_RETRIEVERS: dict = {}  # cached per mode: building the store embeds every case, so once per process
 
 
 def _now() -> str:
@@ -169,15 +172,42 @@ def _get_llm(model: str):
     return make_critic_llm(model)
 
 
+def retrieval_mode() -> str:
+    """CRITIC_RETRIEVAL_MODE, with CRITIC_RETRIEVAL=true kept as an alias for hybrid.
+    Read at call time so tests can monkeypatch config."""
+    mode = config.CRITIC_RETRIEVAL_MODE or ("hybrid" if config.CRITIC_RETRIEVAL else "off")
+    if mode not in RETRIEVAL_MODES:
+        raise ValueError(f"CRITIC_RETRIEVAL_MODE must be one of {RETRIEVAL_MODES}, got {mode!r}")
+    return mode
+
+
 def _get_retriever():
-    """None unless CRITIC_RETRIEVAL=true. Isolated so tests can monkeypatch it."""
-    global _RETRIEVER
-    if not config.CRITIC_RETRIEVAL:
+    """None when retrieval is off. Isolated so tests can monkeypatch it."""
+    mode = retrieval_mode()
+    if mode == "off":
         return None
-    if _RETRIEVER is None:
-        from vector_store.retrieval import HybridRetriever, default_embedder, load_cases
-        _RETRIEVER = HybridRetriever(load_cases(), default_embedder())
-    return _RETRIEVER
+    key = (mode, config.CASE_STORE)
+    if key not in _RETRIEVERS:
+        from vector_store.case_store import open_retriever
+        from vector_store.retrieval import CorrectiveRetriever, HybridRetriever, default_embedder
+        cls = CorrectiveRetriever if mode == "corrective" else HybridRetriever
+        # CASE_STORE=live: train + verified cases, persistent; train: the frozen 300.
+        _RETRIEVERS[key] = open_retriever(cls, config.CASE_STORE, default_embedder())
+    return _RETRIEVERS[key]
+
+
+ROUTE_MAX_TOKENS = 128
+
+
+def _get_router_llm(model: str):
+    """Plain chat model for the llm router's route step: always the BASE model, because
+    the fine-tuned Critic was only trained to output verdicts, not routing decisions.
+    Isolated so tests monkeypatch exactly this."""
+    # The route answer is one short JSON object; capping output stops a runaway generation
+    # from hitting the client timeout (8/100 rows timed out in the first llm-router eval).
+    # Sent as the raw `max_tokens` field: LangChain renames its own max_tokens to
+    # max_completion_tokens, which Ollama's OpenAI endpoint ignores (checked live).
+    return make_chat_model(model).bind(extra_body={"max_tokens": ROUTE_MAX_TOKENS})
 
 
 def build_critic_messages(evidence: dict, patterns: Optional[list[str]] = None) -> list[tuple[str, str]]:
@@ -235,8 +265,12 @@ def critic_node(state: AgentState) -> dict:
     errors: list[ErrorRecord] = []
 
     retriever = None
-    # Retrieval only for the PROMPTED Critic: it measurably hurt the fine-tuned one.
-    if decisions and agent in LLM_JUDGED_STAGES and not config.CRITIC_MODEL:
+    mode = retrieval_mode()
+    # Plain hybrid retrieval measurably hurt the fine-tuned Critic, so it stays off for it;
+    # corrective retrieval is a separate, explicit opt-in.
+    # (_get_retriever itself returns None when the mode is off.)
+    wants_retrieval = mode == "corrective" or not config.CRITIC_MODEL
+    if decisions and agent in LLM_JUDGED_STAGES and wants_retrieval:
         try:
             retriever = _get_retriever()
         except Exception as exc:
@@ -245,11 +279,13 @@ def critic_node(state: AgentState) -> dict:
                                       message=str(exc), timestamp=_now(), recoverable=True))
 
     rejections: list[tuple[str, str]] = []
+    traces: list[dict] = []  # one per LLM-judged decision: routing log + input for the case store
     unverified = 0
     if decisions and not stage.get("dataset_snapshot_path"):
         rejections.append(("(stage)", "decisions were applied but no output snapshot was saved"))
     else:
         llm = None
+        router_llm = None
         for d in decisions:
             issue = issues_by_id.get(d.get("issue_id"))
             label = f"{d['action']} on {d['column']}"
@@ -263,14 +299,23 @@ def critic_node(state: AgentState) -> dict:
                 continue  # passed the deterministic gate; no LLM judgment for this stage
             description = registry.get(d["action"], {}).get("description", "")
             evidence = build_evidence(d, issue, description)
+            trace: dict = {}
             try:
-                patterns = retriever.retrieve(evidence) if retriever is not None else None
                 if llm is None:
                     llm = _get_llm(state["metadata"]["llm_model"])
-                judgment = judge_with_llm(llm, evidence, patterns)
+                if retriever is not None and config.CRITIC_ROUTER == "llm" and router_llm is None:
+                    router_llm = _get_router_llm(state["metadata"]["llm_model"])
+                judgment = decide(evidence, lambda ev, p: judge_with_llm(llm, ev, p),
+                                  retriever, config.CRITIC_ROUTER, router_llm, trace)
             except Exception:
                 unverified += 1  # logged and counted; does not block the run
+                traces.append({"decision_id": d["decision_id"], "evidence": evidence,
+                               "verdict": None, **trace})
                 continue
+            traces.append({"decision_id": d["decision_id"], "evidence": evidence,
+                           "verdict": judgment.verdict, **trace})
+            print(f"[Critic] {d['decision_id']} {d['action']}: routed={trace.get('routed')} "
+                  f"cases={trace.get('n_cases')} llm_calls={trace.get('llm_calls')}")
             if judgment.verdict == "reject":
                 rejections.append((d["decision_id"], f"{label}: {judgment.reason}"))
 
@@ -304,6 +349,7 @@ def critic_node(state: AgentState) -> dict:
         model_score_delta=None,
         confidence=round((len(decisions) - unverified) / len(decisions), 3) if decisions else 1.0,
         unverified_decisions=unverified,
+        decision_traces=traces,
     )
 
     if unverified:

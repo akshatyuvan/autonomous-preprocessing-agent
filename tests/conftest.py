@@ -49,6 +49,8 @@ def _no_real_llm_in_cleaner(monkeypatch):
 def _snapshots_go_to_tmp(monkeypatch, tmp_path):
     # Without this, every test run would write parquet files into the real data/cleaned/.
     monkeypatch.setattr("config.CLEANED_DIR", str(tmp_path / "cleaned"))
+    # Same for the live case store: tests never touch the real data/case_store/.
+    monkeypatch.setattr("config.CASE_STORE_DIR", str(tmp_path / "case_store"))
 
 
 @pytest.fixture(autouse=True)
@@ -61,6 +63,23 @@ def _no_retrieval_in_critic(monkeypatch):
     # Even if .env sets CRITIC_RETRIEVAL=true, tests never build the real store
     # (which would download an embedding model).
     monkeypatch.setattr("agents.critic._get_retriever", lambda: None)
+    # Start every test from today's defaults, whatever .env says; tests opt in explicitly.
+    monkeypatch.setattr("config.CRITIC_RETRIEVAL", False)
+    monkeypatch.setattr("config.CRITIC_RETRIEVAL_MODE", "")
+    monkeypatch.setattr("config.CRITIC_ROUTER", "always")
+
+
+class _FakeRouterLLM:
+    """Router LLM that never searches. Tests needing other routes patch it again."""
+
+    def invoke(self, messages):
+        from types import SimpleNamespace
+        return SimpleNamespace(content='{"action": "DECIDE", "query": ""}')
+
+
+@pytest.fixture(autouse=True)
+def _no_real_router_llm(monkeypatch):
+    monkeypatch.setattr("agents.critic._get_router_llm", lambda *args, **kwargs: _FakeRouterLLM())
 
 
 class _FakeStageLLM:

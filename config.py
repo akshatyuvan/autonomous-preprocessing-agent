@@ -33,6 +33,16 @@ CRITIC_RETRIEVAL: bool = os.getenv("CRITIC_RETRIEVAL", "false").strip().lower() 
 # baseline (OLLAMA_MODEL + tool calling). Setting it also turns retrieval OFF for the
 # Critic, because retrieval measurably hurt the fine-tuned model (1.00 -> 0.86, p=0.0001).
 CRITIC_MODEL: str = os.getenv("CRITIC_MODEL", "").strip()
+# Which past cases the Critic sees: off | hybrid (Step 6: text similarity) | corrective
+# (Part A: hybrid + label-blind relevance gate). Empty = CRITIC_RETRIEVAL alias
+# (true -> hybrid, false -> off), so existing .env files keep working.
+CRITIC_RETRIEVAL_MODE: str = os.getenv("CRITIC_RETRIEVAL_MODE", "").strip().lower()
+# WHEN to search: always (today's behaviour) | rule (code, by uncertainty) | llm (agentic).
+CRITIC_ROUTER: str = os.getenv("CRITIC_ROUTER", "always").strip().lower()
+# Which past cases retrieval searches: train (the frozen 300; evaluation always uses this)
+# or live (train + human-verified cases from data/case_store/verified.jsonl).
+CASE_STORE: str = os.getenv("CASE_STORE", "live").strip().lower()
+CASE_STORE_DIR: str = os.getenv("CASE_STORE_DIR", "data/case_store")
 
 # Paths
 DATA_DIR: str = os.getenv("DATA_DIR", "data")

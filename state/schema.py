@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import operator
 from typing import Annotated, Any, Literal, Optional
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
 # ---------------------------------------------------------
@@ -124,6 +124,9 @@ class CriticVerdict(TypedDict):
     model_score_delta: Optional[float]  # planned: quick downstream model check (not built)
     confidence: float               # share of decisions actually judged (not unverified)
     unverified_decisions: int       # LLM output unusable -> let through, counted, logged
+    # Per LLM-judged decision: routed (search/direct), n_cases shown, llm_calls, evidence,
+    # verdict. Optional so older states and verdicts without LLM judgments stay valid.
+    decision_traces: NotRequired[list[dict]]
 
 
 class APIResponse(TypedDict):
