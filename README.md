@@ -149,6 +149,80 @@ Serving: Ollama removed adapter loading, so the adapter was merged into the fp16
 llama.cpp (`notebooks/critic-merge.ipynb`), then imported with `Modelfile`. The fine-tuned Critic is
 prompted in the exact plain-JSON format it was trained on.
 
+### Adaptive retrieval (corrective relevance gate + router)
+
+Same 100 test rows, local Ollama, store frozen to the 300 train cases (`CASE_STORE=train`).
+Source files: `evaluation/results/*_corrective_*.json`, `finetuned_hybrid_always.json`,
+`knn_corrective.json`; McNemar tests in `evaluation/comparisons/adaptive_rag.json`.
+
+**Corrective retrieval** keeps a fused candidate only if it has the same strategy and issue type and
+its policy-relevant numbers (missing share, |skew|, affected share, fill-in-range) are within a
+tolerance. It never reads a case's label or any policy threshold (tested with a flipped-label store).
+Tolerances (share 0.15, skew 0.5) were chosen by leave-one-out on the 300 train cases only
+(`evaluation/tuning/tolerance_loo.json`). The raw best grid point (0.5 / 2.0, score 855) sat at the
+grid edge, so the smallest tolerance within 1% of the best score was taken (score 851); both are
+recorded. **Routers:** `always` searches every row; `rule` searches only when the deciding number is
+near its threshold; `llm` lets `llama3.2:3b` choose SEARCH/DECIDE and write the query.
+
+| Run | Acc. | Reject P / R | Search rate | Acc. searched / direct | LLM calls/row | Malformed | Wall time |
+|---|---|---|---|---|---|---|---|
+| kNN control (no LLM: label of nearest relevant case) | **0.99** | 1.000 / 0.976 | 1.00 | 0.99 / – | 0 | 0 | 22 s |
+| Prompted + corrective, always | 0.64 | 0.547 / 0.833 | 1.00 | 0.64 / – | 1.0 | 0 | 990 s |
+| Prompted + corrective, rule | 0.60 | 0.517 / 0.738 | 0.26 | 0.577 / 0.608 | 1.0 | 0 | 671 s |
+| Prompted + corrective, llm | 0.57 | 0.491 / 0.643 | 0.25 | 0.48 / 0.60 | 1.92 | 8 | 3191 s |
+| Fine-tuned + hybrid (old retrieval), always | 0.82 | 0.816 / 0.738 | 1.00 | 0.82 / – | 1.0 | 0 | 1121 s |
+| Fine-tuned + corrective, always | 0.97 | 0.976 / 0.952 | 1.00 | 0.97 / – | 1.0 | 0 | 794 s |
+| Fine-tuned + corrective, rule | 0.97 | 0.953 / 0.976 | 0.26 | 0.962 / 0.973 | 1.0 | 0 | 426 s |
+| Fine-tuned + corrective, llm | 0.95 | 1.000 / 0.881 | 0.25 | 1.00 / 0.933 | 1.92 | 8 | 2905 s |
+
+McNemar (rows only A right / only B right, p):
+
+| Comparison | A / B | p |
+|---|---|---|
+| Fine-tuned + hybrid vs fine-tuned + corrective, always | 0 / 15 | 0.0001 |
+| Fine-tuned + hybrid vs fine-tuned + corrective, rule | 1 / 16 | 0.0003 |
+| Fine-tuned + hybrid vs fine-tuned + corrective, llm | 3 / 16 | 0.0044 |
+| Fine-tuned (no retrieval, 0.98) vs + corrective always / rule / llm | 3/2, 1/0, 4/1 | 1.0, 1.0, 0.375 |
+| Fine-tuned (no retrieval) vs fine-tuned + hybrid | 17 / 1 | 0.0001 |
+| Prompted (0.59) vs + corrective always / rule / llm | 9/14, 6/7, 7/5 | 0.40, 1.0, 0.77 |
+| Prompted + hybrid (0.65) vs + corrective always / rule / llm | 8/7, 13/8, 13/5 | 1.0, 0.38, 0.096 |
+| Rule vs llm router: prompted / fine-tuned | 10/7, 4/2 | 0.63, 0.69 |
+| kNN control vs fine-tuned (no retrieval) | 2 / 1 | 1.0 |
+| kNN control vs prompted + corrective, always | 36 / 1 | < 0.0001 |
+
+What this shows:
+
+1. **The relevance gate fixed the damage retrieval did to the fine-tuned model.** Plain hybrid
+   retrieval dropped it to 0.82 locally (17 / 1 vs no retrieval, p = 0.0001, matching the Kaggle
+   finding). With corrective retrieval it is 0.97 (15 / 0 vs hybrid, p = 0.0001), statistically
+   indistinguishable from no retrieval (0.98, p = 1.0). It did **not improve** on no retrieval.
+2. **Retrieval still does not make the prompted 3B model reliable.** 0.64 / 0.60 / 0.57 vs 0.59
+   without retrieval and 0.65 with hybrid; no difference is significant. The llm router is the worst
+   prompted run (0.57) and the gap to hybrid (0.65) is not significant (p = 0.096).
+3. **The gain is from retrieval, not the model.** The no-LLM kNN control (copy the nearest relevant
+   case's label) scores 0.99. It was right on every one of the 99 rows that got a case; its one error (`ex_0102`) is the row where no case survived
+   and it defaulted to accept. The prompted model shown the same cases gets 0.64 (36 / 1, p < 0.0001).
+   On this synthetic, policy-generated data the case store already encodes the answer; the 3B
+   prompted model does not use it.
+4. **Routing saves time, not accuracy.** The rule router searched 26% of rows and cut wall time
+   (fine-tuned 794 s → 426 s; prompted 990 s → 671 s) at no significant accuracy cost.
+   The llm router searched 25% but cost 1.92 LLM calls/row and ~3.7× the time of `always` and was
+   never better than the rule router (p = 0.63 / 0.69).
+5. **The llm router has a robustness bug.** Its 8 malformed rows (the same 8 ids in both runs) are
+   route calls to `llama3.2:3b` that timed out (~240 s each) before the judge ran; a timeout is not
+   caught by the malformed-route fallback. 0 route outputs were unparseable. Because the store is
+   searched over the full fused ranking, the router's own query text only changes tie order, so the
+   llm router's "query writing" adds nothing measurable here.
+
+Default stays `CRITIC_ROUTER=always`, `CRITIC_RETRIEVAL_MODE` unset: the live fine-tuned Critic still
+runs without retrieval unless `CRITIC_RETRIEVAL_MODE=corrective` is set explicitly.
+
+**Growing case store.** After each live run, LLM-judged decisions go to
+`data/case_store/pending.jsonl`; `python -m vector_store.case_store review` promotes a case only if a
+human approves it, and always stores the policy label, never the Critic's verdict. Duplicates and
+any evidence matching a test row are refused. Live runs use train + verified (`CASE_STORE=live`,
+persistent Chroma); evaluation always uses the frozen 300 train cases.
+
 ---
 
 ## Status
@@ -168,7 +242,8 @@ prompted in the exact plain-JSON format it was trained on.
 | Docker image (pinned lock file, non-root user) running the full test suite | Built |
 | Analyst agent | **Planned** (placeholder) |
 | Per-decision Docker sandbox, downstream model-score check | **Planned** |
-| Async job queue for the API, adaptive RAG, self-correction loop, live visual grid, deployment | **Planned** |
+| Adaptive RAG: corrective relevance gate, always/rule/llm router, human-verified growing case store | Built, measured (branch `adaptive-rag`) |
+| Async job queue for the API, self-correction loop, live visual grid, deployment | **Planned** |
 
 ---
 
@@ -181,6 +256,9 @@ prompted in the exact plain-JSON format it was trained on.
   3B model can reliably apply a stated policy to structured evidence, the prerequisite for trusting it
   where rules don't cover a case. Part of the policy *is* enforced in code (the hard checks).
 - **100 test rows** limit statistical power (local prompted vs retrieval was not significant).
+- **The kNN control scores 0.99** on the same rows, so on this synthetic data a retrieved case's
+  label nearly is the answer; adaptive-retrieval gains may not transfer to real data where they differ.
+- **llm router:** 8/100 route calls timed out and are counted as malformed (see above); not yet fixed.
 - **No subtle corruptions:** the detectors flagged every injected corruption (0 discards).
 - **Detector gaps:** impossible-but-in-range values (age −3) are not flagged; outlier *capping* uses
   IQR fences while detection uses IQR ∪ modified Z-score.
@@ -197,7 +275,7 @@ prompted in the exact plain-JSON format it was trained on.
 ```bash
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                      # 154 tests, no model needed
+python -m pytest -q                      # 223 tests, no model needed
 python scripts/make_sample_data.py       # data/raw/sample.csv
 python main.py                           # needs Ollama running (see .env.example)
 ```
@@ -209,6 +287,11 @@ Key settings (`.env`, see `.env.example`): `LLM_PROVIDER=ollama`, `OLLAMA_MODEL=
 python -m evaluation.critic_dataset                           # rebuild the 400-example dataset
 python -m evaluation.run_critic_eval                          # evaluate the configured Critic
 python -m evaluation.compare prompted_ollama finetuned_ollama  # paired McNemar test
+CRITIC_MODEL=critic-ft python -m evaluation.run_critic_eval --retrieval-mode corrective --router rule  # adaptive RAG
+python -m evaluation.run_critic_eval --knn                    # no-LLM kNN control
+python -m evaluation.compare --suite adaptive                 # all adaptive-RAG McNemar tests
+python -m vector_store.tune_tolerance                         # leave-one-out tolerance search (train only)
+python -m vector_store.case_store review                      # approve/reject pending live cases
 python -m evaluation.log_to_mlflow                            # log results; mlflow ui --backend-store-uri sqlite:///mlflow.db
 uvicorn api.main:app                                          # API docs at http://127.0.0.1:8000/docs
 docker build -t preprocessing-agent .
