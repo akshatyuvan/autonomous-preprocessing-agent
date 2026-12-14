@@ -241,3 +241,42 @@ def test_critic_node_logs_a_trace_per_llm_judged_decision(monkeypatch):
     t = traces[0]
     assert t["decision_id"] == "clean_r1_001" and t["verdict"] == "accept"
     assert t["routed"] in ("search", "direct") and t["llm_calls"] == 1 and "evidence" in t
+
+
+def test_failed_route_call_falls_back_to_the_rule_router_and_still_judges():
+    # A timed-out route call must not cost the verdict (8 rows were lost to this once).
+    class _Timeout:
+        def invoke(self, messages):
+            raise TimeoutError("Request timed out.")
+    r = _corrective([_case("a", skew=0.95)])
+    judge, trace = _Judge(), {}
+    out = decide(_case("q", skew=0.9)["evidence"], judge, r, "llm", _Timeout(), trace)
+    assert out is not None and len(judge.calls) == 1
+    assert trace["route_failed"] is True and trace["route_malformed"] is False
+    assert trace["routed"] == "search" and trace["llm_calls"] == 2
+
+
+def test_failed_route_call_on_a_name_only_rule_decides_directly():
+    class _Timeout:
+        def invoke(self, messages):
+            raise TimeoutError("Request timed out.")
+    r = _corrective([_case("a", skew=0.95)])
+    judge, trace = _Judge(), {}
+    ev = dict(_case("q", skew=0.9)["evidence"], strategy="no_action")
+    decide(ev, judge, r, "llm", _Timeout(), trace)
+    assert trace["route_failed"] is True and trace["routed"] == "direct" and judge.calls == [None]
+
+
+def test_truncated_route_output_keeps_the_action_and_uses_the_default_query():
+    # The router call is capped at ROUTE_MAX_TOKENS, so its JSON can be cut mid-query.
+    assert parse_route('{"action": "SEARCH", "query": "cast_numeric 22/336, 22/336,') == ("SEARCH", None)
+
+
+def test_router_llm_cap_is_sent_as_raw_max_tokens(monkeypatch):
+    # LangChain's own max_tokens becomes max_completion_tokens, which Ollama ignores.
+    # Builds the client only (no request is sent); undo() removes conftest's fake router.
+    import agents.critic as critic_mod
+    monkeypatch.undo()
+    monkeypatch.setattr(critic_mod.config, "LLM_PROVIDER", "ollama")
+    bound = critic_mod._get_router_llm("llama3.2:3b")
+    assert bound.kwargs["extra_body"] == {"max_tokens": critic_mod.ROUTE_MAX_TOKENS}

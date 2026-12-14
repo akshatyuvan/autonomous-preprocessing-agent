@@ -196,11 +196,18 @@ def _get_retriever():
     return _RETRIEVERS[key]
 
 
+ROUTE_MAX_TOKENS = 128
+
+
 def _get_router_llm(model: str):
     """Plain chat model for the llm router's route step: always the BASE model, because
     the fine-tuned Critic was only trained to output verdicts, not routing decisions.
     Isolated so tests monkeypatch exactly this."""
-    return make_chat_model(model)
+    # The route answer is one short JSON object; capping output stops a runaway generation
+    # from hitting the client timeout (8/100 rows timed out in the first llm-router eval).
+    # Sent as the raw `max_tokens` field: LangChain renames its own max_tokens to
+    # max_completion_tokens, which Ollama's OpenAI endpoint ignores (checked live).
+    return make_chat_model(model).bind(extra_body={"max_tokens": ROUTE_MAX_TOKENS})
 
 
 def build_critic_messages(evidence: dict, patterns: Optional[list[str]] = None) -> list[tuple[str, str]]:

@@ -16,7 +16,7 @@ Three routers (config.CRITIC_ROUTER):
             Malformed route output -> fall back to the rule router, and count it.
 
 Every decision gets a trace: routed (search/direct), n_cases shown, llm_calls used,
-route_malformed, searches run. The trace is filled in place, so it survives even when
+route_malformed, route_failed, searches run. The trace is filled in place, so it survives even when
 the judge step raises (the eval counts that row as malformed).
 """
 from __future__ import annotations
@@ -113,12 +113,22 @@ def build_llm_router_graph(evidence: dict, router_llm, retriever, judge: JudgeFn
 
     def route(state: _RouteState) -> dict:
         trace["llm_calls"] += 1
-        content = router_llm.invoke(build_route_messages(evidence)).content
         try:
+            content = router_llm.invoke(build_route_messages(evidence)).content
+        except Exception:
+            # Route call failed (timeout, runaway output): the route step is optional, so it
+            # must never cost the verdict. Fall back to the code router and count it apart
+            # from malformed output (the first eval lost 8 rows here before this fix).
+            trace["route_failed"] = True
+            content = None
+        try:
+            if content is None:
+                raise ValueError("no route output")
             action, query = parse_route(content)
         except ValueError:
             # Malformed: fall back to the code router rather than guess, and count it.
-            trace["route_malformed"] = True
+            if not trace.get("route_failed"):
+                trace["route_malformed"] = True
             action, query = ("SEARCH" if rule_route(evidence) == "search" else "DECIDE"), None
         trace["routed"] = "search" if action == "SEARCH" else "direct"
         trace["query"] = query
@@ -170,7 +180,7 @@ def decide(evidence: dict, judge: JudgeFn, retriever=None, router: str = "always
         raise ValueError(f"CRITIC_ROUTER must be one of {ROUTERS}, got {router!r}")
     trace = trace if trace is not None else {}
     trace.update(router=router, routed="direct", n_cases=0, llm_calls=0,
-                 route_malformed=False, searches=0, query=None)
+                 route_malformed=False, route_failed=False, searches=0, query=None)
 
     if retriever is not None and router == "llm":
         graph = build_llm_router_graph(evidence, router_llm, retriever, judge, trace)

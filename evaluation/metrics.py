@@ -110,4 +110,5 @@ def routing_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "avg_cases_shown": _ratio(sum(r["trace"].get("n_cases") or 0 for r in traced), len(traced)),
         "avg_llm_calls": _ratio(sum(r["trace"].get("llm_calls") or 0 for r in traced), len(traced)),
         "malformed_route": sum(bool(r["trace"].get("route_malformed")) for r in traced),
+        "failed_route": sum(bool(r["trace"].get("route_failed")) for r in traced),
     }
