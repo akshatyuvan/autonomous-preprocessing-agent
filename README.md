@@ -169,11 +169,14 @@ near its threshold; `llm` lets `llama3.2:3b` choose SEARCH/DECIDE and write the 
 | kNN control (no LLM: label of nearest relevant case) | **0.99** | 1.000 / 0.976 | 1.00 | 0.99 / – | 0 | 0 | 22 s |
 | Prompted + corrective, always | 0.64 | 0.547 / 0.833 | 1.00 | 0.64 / – | 1.0 | 0 | 990 s |
 | Prompted + corrective, rule | 0.60 | 0.517 / 0.738 | 0.26 | 0.577 / 0.608 | 1.0 | 0 | 671 s |
-| Prompted + corrective, llm | 0.57 | 0.491 / 0.643 | 0.25 | 0.48 / 0.60 | 1.92 | 8 | 3191 s |
+| Prompted + corrective, llm | 0.61 | 0.525 / 0.762 | 0.29 | 0.517 / 0.648 | 2.0 | 0 | 1193 s |
 | Fine-tuned + hybrid (old retrieval), always | 0.82 | 0.816 / 0.738 | 1.00 | 0.82 / – | 1.0 | 0 | 1121 s |
 | Fine-tuned + corrective, always | 0.97 | 0.976 / 0.952 | 1.00 | 0.97 / – | 1.0 | 0 | 794 s |
 | Fine-tuned + corrective, rule | 0.97 | 0.953 / 0.976 | 0.26 | 0.962 / 0.973 | 1.0 | 0 | 426 s |
-| Fine-tuned + corrective, llm | 0.95 | 1.000 / 0.881 | 0.25 | 1.00 / 0.933 | 1.92 | 8 | 2905 s |
+| Fine-tuned + corrective, llm | **1.00** | 1.000 / 1.000 | 0.29 | 1.00 / 1.00 | 2.0 | 0 | 1032 s |
+
+llm-router rows are after the route-timeout fix (below). Before it, the same runs scored 0.57 and
+0.95 with 8 malformed rows each (`evaluation/archive/*_prefix.json`).
 
 McNemar (rows only A right / only B right, p):
 
@@ -181,13 +184,14 @@ McNemar (rows only A right / only B right, p):
 |---|---|---|
 | Fine-tuned + hybrid vs fine-tuned + corrective, always | 0 / 15 | 0.0001 |
 | Fine-tuned + hybrid vs fine-tuned + corrective, rule | 1 / 16 | 0.0003 |
-| Fine-tuned + hybrid vs fine-tuned + corrective, llm | 3 / 16 | 0.0044 |
-| Fine-tuned (no retrieval, 0.98) vs + corrective always / rule / llm | 3/2, 1/0, 4/1 | 1.0, 1.0, 0.375 |
+| Fine-tuned + hybrid vs fine-tuned + corrective, llm | 0 / 18 | < 0.0001 |
+| Fine-tuned (no retrieval, 0.98) vs + corrective always / rule / llm | 3/2, 1/0, 0/2 | 1.0, 1.0, 0.5 |
 | Fine-tuned (no retrieval) vs fine-tuned + hybrid | 17 / 1 | 0.0001 |
-| Prompted (0.59) vs + corrective always / rule / llm | 9/14, 6/7, 7/5 | 0.40, 1.0, 0.77 |
-| Prompted + hybrid (0.65) vs + corrective always / rule / llm | 8/7, 13/8, 13/5 | 1.0, 0.38, 0.096 |
-| Rule vs llm router: prompted / fine-tuned | 10/7, 4/2 | 0.63, 0.69 |
+| Prompted (0.59) vs + corrective always / rule / llm | 9/14, 6/7, 4/6 | 0.40, 1.0, 0.75 |
+| Prompted + hybrid (0.65) vs + corrective always / rule / llm | 8/7, 13/8, 11/7 | 1.0, 0.38, 0.48 |
+| Rule vs llm router: prompted / fine-tuned | 6/7, 0/3 | 1.0, 0.25 |
 | kNN control vs fine-tuned (no retrieval) | 2 / 1 | 1.0 |
+| kNN control vs fine-tuned + corrective, llm (best LLM run) | 0 / 1 | 1.0 |
 | kNN control vs prompted + corrective, always | 36 / 1 | < 0.0001 |
 
 What this shows:
@@ -195,10 +199,11 @@ What this shows:
 1. **The relevance gate fixed the damage retrieval did to the fine-tuned model.** Plain hybrid
    retrieval dropped it to 0.82 locally (17 / 1 vs no retrieval, p = 0.0001, matching the Kaggle
    finding). With corrective retrieval it is 0.97 (15 / 0 vs hybrid, p = 0.0001), statistically
-   indistinguishable from no retrieval (0.98, p = 1.0). It did **not improve** on no retrieval.
-2. **Retrieval still does not make the prompted 3B model reliable.** 0.64 / 0.60 / 0.57 vs 0.59
-   without retrieval and 0.65 with hybrid; no difference is significant. The llm router is the worst
-   prompted run (0.57) and the gap to hybrid (0.65) is not significant (p = 0.096).
+   indistinguishable from no retrieval (0.98, p = 1.0). The llm-router run reached 1.00, but against
+   no retrieval that is 2 rows (0 / 2, p = 0.5): **no significant improvement** over no retrieval.
+2. **Retrieval still does not make the prompted 3B model reliable.** 0.64 / 0.60 / 0.61 vs 0.59
+   without retrieval and 0.65 with hybrid; no difference is significant. On rows where it was shown
+   cases, the prompted llm-router run was right only half the time (0.50).
 3. **The gain is from retrieval, not the model.** The no-LLM kNN control (copy the nearest relevant
    case's label) scores 0.99. It was right on every one of the 99 rows that got a case; its one error (`ex_0102`) is the row where no case survived
    and it defaulted to accept. The prompted model shown the same cases gets 0.64 (36 / 1, p < 0.0001).
@@ -206,13 +211,15 @@ What this shows:
    prompted model does not use it.
 4. **Routing saves time, not accuracy.** The rule router searched 26% of rows and cut wall time
    (fine-tuned 794 s → 426 s; prompted 990 s → 671 s) at no significant accuracy cost.
-   The llm router searched 25% but cost 1.92 LLM calls/row and ~3.7× the time of `always` and was
-   never better than the rule router (p = 0.63 / 0.69).
-5. **The llm router has a robustness bug.** Its 8 malformed rows (the same 8 ids in both runs) are
-   route calls to `llama3.2:3b` that timed out (~240 s each) before the judge ran; a timeout is not
-   caught by the malformed-route fallback. 0 route outputs were unparseable. Because the store is
-   searched over the full fused ranking, the router's own query text only changes tie order, so the
-   llm router's "query writing" adds nothing measurable here.
+   The llm router searched 29% at 2.0 LLM calls/row and took longer than `always` (fine-tuned
+   1032 s vs 794 s; prompted 1193 s vs 990 s); its difference from the rule router is not
+   significant (prompted 6 / 7, p = 1.0; fine-tuned 0 / 3, p = 0.25).
+5. **The llm router had a robustness bug, now fixed.** In the first runs, 8 route calls (the same 8
+   ids in both runs) made `llama3.2:3b` repeat itself until the client timeout, so those rows got no
+   verdict. Fix: a failed route call falls back to the rule router (counted as `route_failed`), and
+   the route output is capped at 128 tokens. After the fix: 0 malformed, 0 failed routes in both
+   runs. Because the store is searched over the full fused ranking, the router's own query text only
+   changes tie order, so the llm router's "query writing" adds nothing measurable here.
 
 Default stays `CRITIC_ROUTER=always`, `CRITIC_RETRIEVAL_MODE` unset: the live fine-tuned Critic still
 runs without retrieval unless `CRITIC_RETRIEVAL_MODE=corrective` is set explicitly.
@@ -258,7 +265,8 @@ persistent Chroma); evaluation always uses the frozen 300 train cases.
 - **100 test rows** limit statistical power (local prompted vs retrieval was not significant).
 - **The kNN control scores 0.99** on the same rows, so on this synthetic data a retrieved case's
   label nearly is the answer; adaptive-retrieval gains may not transfer to real data where they differ.
-- **llm router:** 8/100 route calls timed out and are counted as malformed (see above); not yet fixed.
+- **llm-router fix was made after seeing test results** (a crash fix, not a tuning change); both
+  pre-fix result files are kept in `evaluation/archive/`.
 - **No subtle corruptions:** the detectors flagged every injected corruption (0 discards).
 - **Detector gaps:** impossible-but-in-range values (age −3) are not flagged; outlier *capping* uses
   IQR fences while detection uses IQR ∪ modified Z-score.
@@ -275,7 +283,7 @@ persistent Chroma); evaluation always uses the frozen 300 train cases.
 ```bash
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                      # 223 tests, no model needed
+python -m pytest -q                      # 227 tests, no model needed
 python scripts/make_sample_data.py       # data/raw/sample.csv
 python main.py                           # needs Ollama running (see .env.example)
 ```
