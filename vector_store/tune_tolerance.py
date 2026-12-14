@@ -30,7 +30,8 @@ from vector_store.retrieval import (
 SHARE_GRID = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.10, 0.15, 0.20, 0.30, 0.50]
 SKEW_GRID = [0.05, 0.10, 0.20, 0.30, 0.50, 0.75, 1.00, 1.50, 2.00]
 PLATEAU = 0.01  # within 1% of the best LOO score counts as equally good
-OUT_PATH = Path("evaluation/results/tolerance_loo.json")
+# Not in evaluation/results/: that folder holds only eval runs (MLflow logs each one).
+OUT_PATH = Path("evaluation/tuning/tolerance_loo.json")
 
 
 def evaluate_grid(cases: list[dict], embedder: Embedder, max_cases: int = 3,

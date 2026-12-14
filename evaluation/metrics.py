@@ -85,3 +85,29 @@ def critic_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
             for rule in rules
         }
     return result
+
+
+def routing_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Router behaviour over rows that carry a "trace" (see agents/critic_router.py).
+    Accuracy here is the effective accuracy (malformed verdict = accept), as above."""
+    traced = [r for r in rows if r.get("trace")]
+    if not traced:
+        return {}
+
+    def acc(subset):
+        return _ratio(sum((r["prediction"] or "accept") == r["label"] for r in subset), len(subset))
+
+    searched = [r for r in traced if r["trace"].get("routed") == "search"]
+    direct = [r for r in traced if r["trace"].get("routed") != "search"]
+    with_cases = [r for r in traced if r["trace"].get("n_cases")]
+    return {
+        "n_searched": len(searched),
+        "search_rate": _ratio(len(searched), len(traced)),
+        "accuracy_searched": acc(searched),
+        "accuracy_direct": acc(direct),
+        "n_with_cases": len(with_cases),
+        "accuracy_with_cases": acc(with_cases),
+        "avg_cases_shown": _ratio(sum(r["trace"].get("n_cases") or 0 for r in traced), len(traced)),
+        "avg_llm_calls": _ratio(sum(r["trace"].get("llm_calls") or 0 for r in traced), len(traced)),
+        "malformed_route": sum(bool(r["trace"].get("route_malformed")) for r in traced),
+    }

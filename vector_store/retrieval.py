@@ -184,7 +184,7 @@ SKEW_FEATURES = {"abs_skew"}
 EXACT_FEATURES = {"fill_in_range"}  # a flag, not a distance: must match exactly
 
 # Chosen ONLY by leave-one-out on the 300 train cases (python -m vector_store.tune_tolerance,
-# full grid + method in evaluation/results/tolerance_loo.json): score = agree - disagree
+# full grid + method in evaluation/tuning/tolerance_loo.json): score = agree - disagree
 # over shown cases; smallest tolerance within 1% of the best score. Never tuned on test.
 SHARE_TOL = 0.15
 SKEW_TOL = 0.5

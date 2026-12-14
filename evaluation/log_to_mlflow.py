@@ -33,6 +33,9 @@ def flatten_metrics(metrics: dict) -> dict[str, float]:
     baseline = (metrics.get("majority_baseline") or {}).get("accuracy")
     if isinstance(baseline, (int, float)):
         flat["majority_baseline_accuracy"] = float(baseline)
+    for key, value in (metrics.get("routing") or {}).items():
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            flat[f"routing_{key}"] = float(value)
     for rule, info in (metrics.get("accuracy_by_rule") or {}).items():
         if info.get("accuracy") is not None:
             flat[f"accuracy_{rule.replace(' ', '_')}"] = float(info["accuracy"])
@@ -58,7 +61,8 @@ def log_results(results_dir: Path = RESULTS_DIR, tracking_uri: str = DEFAULT_TRA
         with mlflow.start_run(run_name=data.get("condition", path.stem)):
             mlflow.set_tags({"results_file": path.name, "results_sha": digest})
             mlflow.log_params({k: str(data.get(k))
-                               for k in ("condition", "provider", "model", "retrieval", "test_file")})
+                               for k in ("condition", "provider", "model", "retrieval", "test_file",
+                                         "retrieval_mode", "router", "router_model", "case_store")})
             mlflow.log_metrics(flatten_metrics(data["metrics"]))
             mlflow.log_artifact(str(path))  # the full per-example predictions travel with the run
         print(f"logged {path.name}")
