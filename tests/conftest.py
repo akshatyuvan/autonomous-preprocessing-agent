@@ -49,6 +49,8 @@ def _no_real_llm_in_cleaner(monkeypatch):
 def _snapshots_go_to_tmp(monkeypatch, tmp_path):
     # Without this, every test run would write parquet files into the real data/cleaned/.
     monkeypatch.setattr("config.CLEANED_DIR", str(tmp_path / "cleaned"))
+    # Same for the live case store: tests never touch the real data/case_store/.
+    monkeypatch.setattr("config.CASE_STORE_DIR", str(tmp_path / "case_store"))
 
 
 @pytest.fixture(autouse=True)

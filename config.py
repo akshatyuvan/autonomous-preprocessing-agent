@@ -39,6 +39,10 @@ CRITIC_MODEL: str = os.getenv("CRITIC_MODEL", "").strip()
 CRITIC_RETRIEVAL_MODE: str = os.getenv("CRITIC_RETRIEVAL_MODE", "").strip().lower()
 # WHEN to search: always (today's behaviour) | rule (code, by uncertainty) | llm (agentic).
 CRITIC_ROUTER: str = os.getenv("CRITIC_ROUTER", "always").strip().lower()
+# Which past cases retrieval searches: train (the frozen 300; evaluation always uses this)
+# or live (train + human-verified cases from data/case_store/verified.jsonl).
+CASE_STORE: str = os.getenv("CASE_STORE", "live").strip().lower()
+CASE_STORE_DIR: str = os.getenv("CASE_STORE_DIR", "data/case_store")
 
 # Paths
 DATA_DIR: str = os.getenv("DATA_DIR", "data")

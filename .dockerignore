@@ -14,3 +14,5 @@ mlruns/
 mlartifacts/
 notebooks/
 models/
+# Live Critic case store: pending/verified cases + persistent Chroma (local state)
+data/case_store/

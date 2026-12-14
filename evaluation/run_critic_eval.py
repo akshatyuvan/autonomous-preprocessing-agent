@@ -67,6 +67,18 @@ def run(examples: list[dict], llm, judge: Callable = critic.judge_with_llm) -> l
     return rows
 
 
+def build_eval_retriever(mode: str, embedder):
+    """The evaluation ALWAYS searches the frozen 300 train cases (CASE_STORE=train),
+    whatever .env says, so new numbers stay comparable with the old ones; verified
+    live cases are never loaded here."""
+    from vector_store.case_store import open_retriever
+    from vector_store.retrieval import CorrectiveRetriever, HybridRetriever
+    if mode == "off":
+        return None
+    cls = {"hybrid": HybridRetriever, "corrective": CorrectiveRetriever}[mode]
+    return open_retriever(cls, "train", embedder)
+
+
 def rescore(name: str) -> None:
     """Recompute metrics for a saved run (e.g. after adding a new metric). No LLM calls."""
     path = RESULTS_DIR / f"{name}.json"

@@ -147,6 +147,17 @@ def run_pipeline(
 
     final_state = graph.invoke(initial_state, {"recursion_limit": 50})
 
+    # Queue every LLM-judged Critic decision for human review (vector_store/case_store.py).
+    # Queueing is bookkeeping: it must never fail a run that already finished.
+    try:
+        from vector_store.case_store import enqueue_from_state
+        queued = enqueue_from_state(final_state)
+        if queued:
+            print(f"[CaseStore] {queued} decision(s) queued for review "
+                  f"(python -m vector_store.case_store review)")
+    except Exception as exc:
+        print(f"[CaseStore] could not queue decisions: {exc}")
+
     print(f"\n{'='*60}")
     if final_state["critic"]["halted"]:
         print(f"RUN HALTED: {final_state['critic']['halt_reason']}")

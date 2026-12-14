@@ -186,13 +186,14 @@ def _get_retriever():
     mode = retrieval_mode()
     if mode == "off":
         return None
-    if mode not in _RETRIEVERS:
-        from vector_store.retrieval import (
-            CorrectiveRetriever, HybridRetriever, default_embedder, load_cases,
-        )
+    key = (mode, config.CASE_STORE)
+    if key not in _RETRIEVERS:
+        from vector_store.case_store import open_retriever
+        from vector_store.retrieval import CorrectiveRetriever, HybridRetriever, default_embedder
         cls = CorrectiveRetriever if mode == "corrective" else HybridRetriever
-        _RETRIEVERS[mode] = cls(load_cases(), default_embedder())
-    return _RETRIEVERS[mode]
+        # CASE_STORE=live: train + verified cases, persistent; train: the frozen 300.
+        _RETRIEVERS[key] = open_retriever(cls, config.CASE_STORE, default_embedder())
+    return _RETRIEVERS[key]
 
 
 def _get_router_llm(model: str):
